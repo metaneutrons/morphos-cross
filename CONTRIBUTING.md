@@ -77,7 +77,7 @@ anything public changes.
 | --- | --- | --- |
 | Homebrew | variable `HOMEBREW_APP_CLIENT_ID`, secret `HOMEBREW_APP_PRIVATE_KEY` | pull request in `metaneutrons/homebrew-tap` |
 | AUR | variable `AUR_SSH_KNOWN_HOSTS`, secret `AUR_SSH_PRIVATE_KEY` | `morphos-cross-bin` |
-| APT | variable `ARCHIVE_DISPATCH_CLIENT_ID`, secret `ARCHIVE_DISPATCH_PRIVATE_KEY` | project `morphos-cross` in `metaneutrons/apt-archive` |
+| APT | variable `ARCHIVE_DISPATCH_CLIENT_ID`, secret `ARCHIVE_DISPATCH_PRIVATE_KEY` | project `morphos-cross` in `metaneutrons/release-hub` |
 
 The environment `release` has no required reviewers. What stands before a release is the merge of a
 `pins.env` change into `main`, which needs the required check `CI Success`, and the environment's

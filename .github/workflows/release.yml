@@ -161,7 +161,7 @@ jobs:
           client-id: ${{ vars.ARCHIVE_DISPATCH_CLIENT_ID }}
           private-key: ${{ secrets.ARCHIVE_DISPATCH_PRIVATE_KEY }}
           owner: metaneutrons
-          repositories: apt-archive
+          repositories: release-hub
           permission-actions: write
           permission-contents: read
       - name: Check the archive manifest names this project
@@ -170,7 +170,7 @@ jobs:
           GH_TOKEN: ${{ steps.archive-token.outputs.token }}
         run: |
           set -euo pipefail
-          gh api "repos/metaneutrons/apt-archive/contents/domains/metaneutrons.cc/manifest.toml" \
+          gh api "repos/metaneutrons/release-hub/contents/domains/metaneutrons.cc/manifest.toml" \
             --jq .content | base64 -d > manifest.toml
           python3 - <<'PY'
           import sys, tomllib
@@ -857,7 +857,7 @@ jobs:
     env:
       VERSION: ${{ needs.identity.outputs.version }}
       TAG: ${{ needs.identity.outputs.tag }}
-      ARCHIVE_REPO: metaneutrons/apt-archive
+      ARCHIVE_REPO: metaneutrons/release-hub
       ARCHIVE_DOMAIN: metaneutrons.cc
       ARCHIVE_PROJECT: morphos-cross
       DEB_PACKAGE: morphos-cross
@@ -869,7 +869,7 @@ jobs:
           client-id: ${{ vars.ARCHIVE_DISPATCH_CLIENT_ID }}
           private-key: ${{ secrets.ARCHIVE_DISPATCH_PRIVATE_KEY }}
           owner: metaneutrons
-          repositories: apt-archive
+          repositories: release-hub
           permission-actions: write
           permission-contents: read
       # The contract is read, not assumed: whether the archive keeps a prefix per project or puts
