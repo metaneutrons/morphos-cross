@@ -276,18 +276,24 @@ else fail "CI: the builds do not depend on the planner's verdict"; fi
 if grep -qE '^    paths: \[pins\.env\]$' "$root/.github/workflows/release.yml"; then pass "release: the push trigger is limited to pins.env"
 else fail "release: the push trigger is not limited to pins.env"; fi
 
-# The channels: Homebrew and AUR before the promotion, APT after it (the archive reads stable releases only),
-# each skipped when unconfigured.
+# The channels: formula and recipe are qualified before the promotion, the hub is asked after it, because it
+# reads stable releases only. No credential of a channel is used here any more.
 release=$root/.github/workflows/release.yml
-if grep -qF 'needs: [identity, stage, homebrew, aur]' "$release"; then pass "release: the promotion waits for Homebrew and AUR"
-else fail "release: the promotion does not wait for Homebrew and AUR"; fi
-if awk '/^  apt:$/ { in_apt = 1; next } in_apt && /^  [a-z-]+:$/ { in_apt = 0 } in_apt && /needs: \[identity, channels, promote\]/ { found = 1 } END { exit !found }' "$release"; then
-    pass "release: APT is asked after the promotion"
-else fail "release: APT is not asked after the promotion"; fi
+job_needs() { awk -v job="  $1:" '$0 == job { on = 1; next } on && /^  [a-z-]+:$/ { exit } on && /^    needs:/ { sub(/^    needs: /, ""); print; exit }' "$release"; }
+expect_needs() {
+    if [[ $(job_needs "$1") == "$2" ]]; then pass "release: $3"
+    else fail "release: $1 needs '$(job_needs "$1")' instead of '$2'"; fi
+}
+expect_needs stage "[identity, hub, supply-chain, preflight]" "nothing becomes public without access to the hub"
+expect_needs promote "[identity, stage, homebrew, aur]" "the promotion waits for the Homebrew and AUR qualification"
+expect_needs publish-channels "[identity, promote]" "the hub is asked after the promotion"
 for channel in homebrew aur apt; do
-    if grep -qF "needs.channels.outputs.$channel == 'true'" "$release"; then pass "release: the $channel channel is skipped when unconfigured"
-    else fail "release: the $channel channel does not depend on the preflight"; fi
+    if grep -qF -- "- { channel: $channel, project: morphos-cross" "$release"; then pass "release: $channel is published through the hub"
+    else fail "release: $channel is not published through the hub"; fi
 done
+secrets=$(grep -oE 'secrets\.[A-Z_]+' "$release" | sort -u | tr '\n' ' ')
+if [[ $secrets == 'secrets.ARCHIVE_DISPATCH_PRIVATE_KEY ' ]]; then pass "release: the hub credential is the only secret"
+else fail "release: unexpected secrets [$secrets]"; fi
 
 [[ $failures -eq 0 ]] || { printf '%s gate probe(s) failed\n' "$failures" >&2; exit 1; }
 printf 'All gate probes passed.\n'
