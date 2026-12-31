@@ -67,24 +67,26 @@ produced from the archives of the same run, signed and attested like the archive
 none of them: the Debian maintainer scripts fetch it with `morphos-cross-sdk install --best-effort`, which
 never fails the installation, the formula takes it as a resource and the PKGBUILD as a source.
 
-Homebrew and AUR publish before the promotion and block it when they fail, the AUR after the tap, so
-that nothing reaches it that the tap's qualification has refused; APT is asked after the promotion,
-because the archive reads stable releases only. A channel runs when all of its values are set in
-the environment `release` and is skipped when none is; a partly configured channel stops the run before
-anything public changes.
+Before the promotion, the formula is installed with Homebrew on all three hosts and the recipe is built and
+installed in an Arch container, both from the public prerelease. If one of them fails, the release is not
+promoted. After the promotion the workflow asks [release-hub](https://github.com/metaneutrons/release-hub)
+to publish each channel. The hub checks the attested files, publishes them and reads them back.
 
-| Channel | Values in the environment `release` | Target |
+| Channel | Project in release-hub | Target |
 | --- | --- | --- |
-| Homebrew | variable `HOMEBREW_APP_CLIENT_ID`, secret `HOMEBREW_APP_PRIVATE_KEY` | pull request in `metaneutrons/homebrew-tap` |
-| AUR | variable `AUR_SSH_KNOWN_HOSTS`, secret `AUR_SSH_PRIVATE_KEY` | `morphos-cross-bin` |
-| APT | variable `ARCHIVE_DISPATCH_CLIENT_ID`, secret `ARCHIVE_DISPATCH_PRIVATE_KEY` | project `morphos-cross` in `metaneutrons/release-hub` |
+| Homebrew | `morphos-cross` | pull request in `metaneutrons/homebrew-tap` |
+| AUR | `morphos-cross-bin` | `morphos-cross-bin` |
+| APT | `morphos-cross` | `deb.metaneutrons.cc` |
+
+The only credential is the App that may start the hub's workflows: the variable `ARCHIVE_DISPATCH_CLIENT_ID`
+and the secret `ARCHIVE_DISPATCH_PRIVATE_KEY` in the environment `release`. The run stops before anything
+public changes when it is missing.
 
 The environment `release` has no required reviewers. What stands before a release is the merge of a
 `pins.env` change into `main`, which needs the required check `CI Success`, and the environment's
 deployment branch policy, which hands its secrets to `main` and `v*` only. A reviewer would approve the
-run of the merge they just made. The Apps `metaneutrons-homebrew` and `metaneutrons-apt-dispatch` also
-serve other repositories of the maintainer; rotating one of their private keys means replacing the secret
-in each of them.
+run of the merge they just made. The App `metaneutrons-apt-dispatch` also serves other repositories of the
+maintainer; rotating its private key means replacing the secret in each of them.
 
 `make check` runs the probes of the packaging scripts. The Debian package is built and installed in clean
 containers by `scripts/test-deb.sh`, and `tools/release/aur.sh verify` builds the AUR recipe in an Arch
@@ -92,6 +94,8 @@ container.
 
 If a release run fails before the candidate is public, it left a draft: delete it
 (`gh release delete v<version> --yes`, the tag stays and is reused) and re-run the Release workflow
-from `main`. Once the prerelease is public, a channel may already have taken its files, so do not re-run:
-fix forward with the next revision. The prerelease stays until the next release has replaced it in the
-channels, and can then be deleted. A published release is final: fix forward with the next revision.
+from `main`. Once the prerelease is public, re-run only the failed jobs of the same run, and only for a
+fault outside the release, such as a runner or a download. If formula or recipe do not work, fix forward
+with the next revision; no channel has the prerelease, so it can be deleted. A published release is final.
+If a channel failed after the promotion, re-run that job: repeating a request changes nothing that is
+already published.
